@@ -1,5 +1,8 @@
 import os
 import re
+import time
+import json
+import numpy as np
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
@@ -102,6 +105,54 @@ def chunk_text(text, max_words=200, overlap_words=30):
     if current:
         chunks.append(" ".join(current))
     return chunks
+
+def embed_in_batches(texts, task_type, batch_size=50):
+    """Embed many texts in batches, retrying a few times on temporary errors."""
+    vectors = []
+    for i in range(0, len(texts), batch_size):
+        batch = texts[i:i + batch_size]
+        for attempt in range(3):
+            try:
+                vectors.extend(embed_texts(batch, task_type))
+                break
+            except Exception as e:
+                if attempt == 2:
+                    raise
+                wait = 5 * (attempt + 1)
+                print(f"Embedding failed ({e}). Retrying in {wait}s...")
+                time.sleep(wait)
+    return vectors
+
+
+def build_index(chunks):
+    """Embed all chunks and return an index: the chunks plus their normalized vectors."""
+    raw = embed_in_batches(chunks, "RETRIEVAL_DOCUMENT")
+    vectors = np.array(raw, dtype=np.float32)
+    vectors = vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
+    return {"chunks": chunks, "vectors": vectors}
+
+
+def retrieve(question, index, top_k=3):
+    """Return the top_k closest chunks as a list of (score, chunk_id, chunk_text)."""
+    q = np.array(embed_texts([question], "RETRIEVAL_QUERY")[0], dtype=np.float32)
+    q = q / np.linalg.norm(q)
+
+    scores = index["vectors"] @ q                 # one score per chunk
+    best = np.argsort(scores)[::-1][:top_k]       # ids of the highest scores
+    return [(float(scores[i]), int(i), index["chunks"][i]) for i in best]
+
+
+def save_index(index, prefix="index_cache"):
+    np.save(prefix + "_vectors.npy", index["vectors"])
+    with open(prefix + "_chunks.json", "w", encoding="utf-8") as f:
+        json.dump(index["chunks"], f)
+
+
+def load_index(prefix="index_cache"):
+    vectors = np.load(prefix + "_vectors.npy")
+    with open(prefix + "_chunks.json", "r", encoding="utf-8") as f:
+        chunks = json.load(f)
+    return {"chunks": chunks, "vectors": vectors}
 
 if __name__ == "__main__":
     # Quick self-test. Runs only when you execute: python rag.py

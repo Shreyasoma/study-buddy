@@ -3,3 +3,4 @@ venv/
 __pycache__/
 index_cache_vectors.npy
 index_cache_chunks.json
+embed_cache.json

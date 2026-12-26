@@ -2,26 +2,42 @@ import os
 import re
 import time
 import json
+import hashlib
+from typing import List
+
 import numpy as np
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
-from pypdf import PdfReader
-from typing import List
 from pydantic import BaseModel
+from pypdf import PdfReader
 
 # Load variables from the .env file into the environment
-load_dotenv() 
+load_dotenv()
 
 if not os.getenv("GEMINI_API_KEY"):
     raise RuntimeError("GEMINI_API_KEY not found. Check your .env file.")
 
+# ---------------------------------------------------------------------------
 # Settings in one place, so they're easy to change later
+# ---------------------------------------------------------------------------
 CHAT_MODEL = "gemini-3.5-flash-lite"
-EMBED_MODEL = "gemini-embedding-001" #gemini-embedding-001
+EMBED_MODEL = "gemini-embedding-001"
 
+EMBED_CACHE_FILE = "embed_cache.json"
+MAX_REQUESTS_PER_MIN = 80    # stay under the free-tier limit of 100
+
+NOT_FOUND_MESSAGE = "I couldn't find this in your documents."
+SCORE_THRESHOLD = 0.1        # provisional, calibrate it with your evals
+TOP_K = 3
+
+# One client, reused everywhere
 client = genai.Client()
 
+
+# ---------------------------------------------------------------------------
+# Talking to Gemini
+# ---------------------------------------------------------------------------
 def ask_llm(prompt):
     """Send a prompt to the chat model and return the text."""
     response = client.models.generate_content(
@@ -30,6 +46,7 @@ def ask_llm(prompt):
         config=types.GenerateContentConfig(temperature=0),
     )
     return response.text
+
 
 def embed_texts(texts, task_type):
     """Turn a list of texts into a list of vectors."""
@@ -40,6 +57,72 @@ def embed_texts(texts, task_type):
     )
     return [e.values for e in result.embeddings]
 
+
+# ---------------------------------------------------------------------------
+# Embedding with pacing, retries, and a disk cache
+# ---------------------------------------------------------------------------
+def _load_embed_cache():
+    if os.path.exists(EMBED_CACHE_FILE):
+        with open(EMBED_CACHE_FILE, "r", encoding="utf-8") as f:
+            return json.load(f)
+    return {}
+
+
+def _save_embed_cache(cache):
+    with open(EMBED_CACHE_FILE, "w", encoding="utf-8") as f:
+        json.dump(cache, f)
+
+
+def _embed_one(text, task_type):
+    """Embed one text, waiting and retrying if we hit the rate limit."""
+    for attempt in range(6):
+        try:
+            return embed_texts([text], task_type)[0]
+        except Exception as e:
+            if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
+                wait = 10 * (attempt + 1)
+                print(f"Rate limited. Waiting {wait}s...")
+                time.sleep(wait)
+            else:
+                raise
+    raise RuntimeError("Still rate-limited after several retries. "
+                       "Wait a minute and try again.")
+
+
+def embed_in_batches(texts, task_type, progress=None):
+    """Embed texts one by one, paced and cached. Returns one vector per text."""
+    cache = _load_embed_cache()
+    delay = 60 / MAX_REQUESTS_PER_MIN
+    vectors = []
+
+    for i, text in enumerate(texts):
+        key = hashlib.sha256((task_type + text).encode("utf-8")).hexdigest()
+        if key not in cache:
+            cache[key] = _embed_one(text, task_type)
+            time.sleep(delay)
+            if i % 20 == 0:
+                _save_embed_cache(cache)     # save progress as we go
+        vectors.append(cache[key])
+        if progress:
+            progress(i + 1, len(texts))
+
+    _save_embed_cache(cache)
+    if len(vectors) != len(texts):
+        raise RuntimeError(f"Expected {len(texts)} vectors, got {len(vectors)}")
+    return vectors
+
+
+def build_index(chunks, progress=None):
+    """Embed all chunks and return an index: chunks plus normalized vectors."""
+    raw = embed_in_batches(chunks, "RETRIEVAL_DOCUMENT", progress)
+    vectors = np.array(raw, dtype=np.float32)
+    vectors = vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
+    return {"chunks": chunks, "vectors": vectors}
+
+
+# ---------------------------------------------------------------------------
+# Loading and chunking documents
+# ---------------------------------------------------------------------------
 def load_text(path):
     """Read a .txt or .pdf file and return its text."""
     if path.lower().endswith(".pdf"):
@@ -108,47 +191,10 @@ def chunk_text(text, max_words=200, overlap_words=30):
         chunks.append(" ".join(current))
     return chunks
 
-def embed_in_batches(texts, task_type, batch_size=50):
-    """Embed many texts in batches. Verifies we get one vector per text."""
-    vectors = []
-    for i in range(0, len(texts), batch_size):
-        batch = texts[i:i + batch_size]
-        result = None
-        for attempt in range(3):
-            try:
-                result = embed_texts(batch, task_type)
-                break
-            except Exception as e:
-                if attempt == 2:
-                    raise
-                wait = 5 * (attempt + 1)
-                print(f"Embedding failed ({e}). Retrying in {wait}s...")
-                time.sleep(wait)
 
-        if len(result) != len(batch):
-            print(f"Warning: sent {len(batch)} texts, got {len(result)} vectors. "
-                  f"Embedding this batch one text at a time instead.")
-            result = []
-            for text in batch:
-                result.extend(embed_texts([text], task_type))
-                time.sleep(0.2)   # be gentle with rate limits
-
-        vectors.extend(result)
-
-    if len(vectors) != len(texts):
-        raise RuntimeError(
-            f"Expected {len(texts)} vectors but got {len(vectors)}")
-    return vectors
-
-
-def build_index(chunks):
-    """Embed all chunks and return an index: the chunks plus their normalized vectors."""
-    raw = embed_in_batches(chunks, "RETRIEVAL_DOCUMENT")
-    vectors = np.array(raw, dtype=np.float32)
-    vectors = vectors / np.linalg.norm(vectors, axis=1, keepdims=True)
-    return {"chunks": chunks, "vectors": vectors}
-
-
+# ---------------------------------------------------------------------------
+# Retrieval
+# ---------------------------------------------------------------------------
 def retrieve(question, index, top_k=3):
     """Return the top_k closest chunks as a list of (score, chunk_id, chunk_text)."""
     q = np.array(embed_texts([question], "RETRIEVAL_QUERY")[0], dtype=np.float32)
@@ -176,10 +222,10 @@ def load_index(prefix="index_cache"):
         )
     return {"chunks": chunks, "vectors": vectors}
 
-NOT_FOUND_MESSAGE = "I couldn't find this in your documents."
-SCORE_THRESHOLD = 0.1
-TOP_K = 3
 
+# ---------------------------------------------------------------------------
+# Answering
+# ---------------------------------------------------------------------------
 SYSTEM_PROMPT = """You are a study assistant. Answer the user's question using ONLY the numbered sources provided.
 
 Rules:
@@ -251,6 +297,7 @@ def answer_question(question, index, top_k=TOP_K, threshold=SCORE_THRESHOLD):
     ]
     return {"found": True, "answer": parsed.answer,
             "sources": sources, "top_score": top_score}
+
 
 if __name__ == "__main__":
     # Quick self-test. Runs only when you execute: python rag.py

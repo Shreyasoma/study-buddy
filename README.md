@@ -4,6 +4,14 @@ A document Q&A app using retrieval-augmented generation (RAG). Upload PDF or
 text notes, ask questions, and get answers based only on your documents, with
 the source passages shown. If the documents don't contain the answer, it says so.
 
+## Live demo
+**Try it here: https://study-buddy-j3qzjuizzjhevejjmuqtze.streamlit.app/**
+
+Upload a small PDF or TXT file and ask a question, or test with your own notes.
+The app runs on a free tier, so it may take a few seconds to wake up if it has
+been idle, and indexing is slow for larger files. Please don't upload sensitive
+documents: text is sent to Google's Gemini API for processing.
+
 ## How it works
 1. Extract text from the uploaded file and split it into overlapping chunks (~200 words)
 2. Embed each chunk with Gemini (`gemini-embedding-001`)

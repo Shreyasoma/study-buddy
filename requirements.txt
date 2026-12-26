@@ -1,0 +1,6 @@
+google-genai
+pydantic
+numpy
+pypdf
+streamlit
+python-dotenv

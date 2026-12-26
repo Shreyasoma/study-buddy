@@ -1,23 +1,33 @@
 # Study Buddy
 
-A document Q&A app built with retrieval-augmented generation (RAG).
-Upload PDFs or text notes, ask questions in plain language, and get
-answers based only on your documents, with the source passages shown.
+A document Q&A app using retrieval-augmented generation (RAG). Upload PDF or
+text notes, ask questions, and get answers based only on your documents, with
+the source passages shown. If the documents don't contain the answer, it says so.
 
-**Status:** In progress. Built as a learning project.
+## How it works
+1. Extract text from the uploaded file and split it into overlapping chunks (~200 words)
+2. Embed each chunk with Gemini (`gemini-embedding-001`)
+3. Embed the question and find the closest chunks by cosine similarity
+4. Send only those chunks to Gemini with strict rules: answer only from the sources, cite them
+5. Validate the model's structured (JSON) output, then show the answer and sources
 
-## Planned features
-- PDF and TXT upload
-- Chunking and embedding-based retrieval
-- Answers grounded in retrieved passages, with citations
-- "Not found" response when the documents don't contain the answer
-- A small test set to measure retrieval and answer quality
+"Not found" is handled in layers: a similarity threshold, a `found` flag from
+the model, and a check that every citation points to a real retrieved chunk.
 
 ## Tech stack
 Python, Gemini API, Pydantic, NumPy, pypdf, Streamlit
 
 ## Run locally
-1. Clone the repo and create a virtual environment
-2. `pip install google-genai python-dotenv pydantic numpy pypdf streamlit`
-3. Copy `.env.example` to `.env` and add your Gemini API key
-4. `python rag.py` to run the connection test
+    git clone https://github.com/Shreyasoma/study-buddy
+    cd study-buddy
+    python -m venv venv && venv\Scripts\activate
+    pip install -r requirements.txt
+    copy .env.example .env     (then add your Gemini API key)
+    streamlit run app.py
+
+## Limitations
+- PDF and TXT only; scanned PDFs (images) are not supported
+- Tables and images in documents are ignored
+- In-memory vector search, no vector database; suited to small documents
+- Free-tier rate limits make indexing slow (about 1 minute per 80 chunks)
+- Each question is answered independently, with no chat history

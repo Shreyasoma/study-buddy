@@ -1,0 +1,363 @@
+# **Basic Python – Notes**
+
+## **1. Introduction to Python**
+
+- Python is a high-level, interpreted, general-purpose programming language.
+- It is easy to read, write, and understand.
+- Used in web development, automation, data analysis, AI, and machine learning.
+- Python is dynamically typed, meaning variable types don't need to be declared explicitly.
+
+## **2. Variables**
+
+Variables are used to store data.
+
+```python
+name = "John"
+age = 22
+salary = 25000.50
+```
+
+- No need to specify the data type.
+- Variable names cannot start with numbers.
+- Python is case-sensitive (`age` and `Age` are different).
+
+## **3. Data Types**
+
+| Data Type | Description                           | Example            |
+| --------- | ------------------------------------- | ------------------ |
+| int       | Integer numbers                       | `10`               |
+| float     | Decimal numbers                       | `10.5`             |
+| str       | Text                                  | `"Hello"`          |
+| bool      | True or False                         | `True`             |
+| list      | Ordered, mutable collection           | `[1, 2, 3]`        |
+| tuple     | Ordered, immutable collection         | `(1, 2, 3)`        |
+| set       | Unordered collection of unique values | `{1, 2, 3}`        |
+| dict      | Key-value pairs                       | `{"name": "John"}` |
+
+Check data type using:
+
+```python
+type(age)
+```
+
+## **4. Type Casting**
+
+Converting one data type into another.
+
+```python
+x = "10"
+y = int(x)       # String to integer
+z = float(x)     # String to float
+a = str(100)     # Integer to string
+```
+
+## **5. Operators**
+
+**Arithmetic Operators**
+
+- `+` Addition
+- `-` Subtraction
+- `*` Multiplication
+- `/` Division
+- `//` Floor division
+- `%` Modulus (remainder)
+- `**` Exponentiation
+
+**Comparison Operators**
+
+- `==` Equal to
+- `!=` Not equal to
+- `>` Greater than
+- `<` Less than
+- `>=` Greater than or equal to
+- `<=` Less than or equal to
+
+**Logical Operators**
+
+- `and` – True if both conditions are true.
+- `or` – True if at least one condition is true.
+- `not` – Reverses the result.
+
+**Assignment Operators**
+
+- `=` Assign value
+- `+=` Add and assign
+- `-=` Subtract and assign
+- `*=` Multiply and assign
+
+## **6. Conditional Statements**
+
+Used to execute code based on conditions.
+
+```python
+age = 20
+
+if age >= 18:
+    print("Adult")
+elif age >= 13:
+    print("Teenager")
+else:
+    print("Child")
+```
+
+- `if` checks the first condition.
+- `elif` checks additional conditions.
+- `else` executes when no condition is true.
+
+**Note:** Python uses indentation (spaces) to define code blocks.
+
+## **7. Loops**
+
+Loops are used to execute a block of code repeatedly.
+
+**For Loop:** Used to iterate over a sequence.
+
+```python
+for i in range(5):
+    print(i)
+```
+
+Output: `0 1 2 3 4`
+
+**While Loop:** Runs as long as a condition is true.
+
+```python
+i = 1
+
+while i <= 5:
+    print(i)
+    i += 1
+```
+
+**Loop control statements:**
+
+- `break` – Terminates the loop.
+- `continue` – Skips the current iteration.
+- `pass` – Does nothing; used as a placeholder.
+
+## **8. Strings**
+
+A string is a sequence of characters enclosed in quotes.
+
+```python
+name = "Python"
+```
+
+Common string methods:
+
+| Method         | Purpose                         |
+| -------------- | ------------------------------- |
+| `upper()`      | Converts to uppercase           |
+| `lower()`      | Converts to lowercase           |
+| `strip()`      | Removes leading/trailing spaces |
+| `replace()`    | Replaces characters             |
+| `split()`      | Splits string into a list       |
+| `find()`       | Finds a substring               |
+| `startswith()` | Checks starting characters      |
+
+**String formatting:**
+
+```python
+name = "John"
+age = 22
+
+print(f"My name is {name} and I am {age}")
+```
+
+## **9. Lists**
+
+A list stores multiple values in a single variable. Lists are ordered and mutable (changeable).
+
+```python
+numbers = [10, 20, 30, 40]
+```
+
+Common operations:
+
+```python
+numbers.append(50)    # Add element
+numbers.remove(20)    # Remove element
+numbers.pop()         # Remove last element
+numbers.insert(1, 15) # Insert at index
+numbers.sort()        # Sort list
+numbers.reverse()     # Reverse list
+```
+
+- Indexing starts from `0`.
+- Negative indexing starts from the end (`-1` is the last element).
+- Slicing: `numbers[1:3]` returns elements at index 1 and 2.
+
+## **10. Tuples, Sets and Dictionaries**
+
+**Tuple**
+
+- Ordered and immutable.
+- Allows duplicate values.
+
+```python
+t = (10, 20, 30)
+```
+
+**Set**
+
+- Stores unique values.
+- Unordered and mutable.
+- Useful for removing duplicates.
+
+```python
+s = {10, 20, 30}
+s.add(40)
+s.remove(20)
+```
+
+**Dictionary**
+
+- Stores data in key-value pairs.
+- Keys must be unique.
+
+```python
+student = {
+    "name": "John",
+    "age": 22
+}
+
+print(student["name"])
+student["age"] = 23
+student["city"] = "Pune"
+```
+
+Useful methods: `keys()`, `values()`, `items()`, `get()`, `update()`, `pop()`.
+
+## **11. Functions**
+
+Functions are reusable blocks of code that perform a specific task.
+
+```python
+def add(a, b):
+    return a + b
+
+result = add(10, 20)
+print(result)
+```
+
+- `def` defines a function.
+- Parameters are inputs received by a function.
+- `return` sends a result back to the caller.
+- `print()` displays output, whereas `return` gives a value back.
+
+## **12. Lambda Functions**
+
+Small anonymous functions written in a single line.
+
+```python
+square = lambda x: x * x
+
+print(square(5))  # 25
+```
+
+## **13. List Comprehension**
+
+A shorter way to create lists.
+
+```python
+squares = [x*x for x in range(1, 6)]
+```
+
+With condition:
+
+```python
+even = [x for x in range(10) if x % 2 == 0]
+```
+
+## **14. Exception Handling**
+
+Used to handle runtime errors without abruptly stopping the program.
+
+```python
+try:
+    x = 10 / 0
+except ZeroDivisionError:
+    print("Cannot divide by zero")
+finally:
+    print("Execution completed")
+```
+
+- `try` – Contains code that may cause an error.
+- `except` – Handles the error.
+- `finally` – Executes whether an exception occurs or not.
+- `raise` – Manually raises an exception.
+
+## **15. File Handling**
+
+Used to read and write files.
+
+```python
+# Writing
+with open("data.txt", "w") as file:
+    file.write("Hello Python")
+
+# Reading
+with open("data.txt", "r") as file:
+    content = file.read()
+```
+
+Common file modes:
+
+- `r` – Read
+- `w` – Write (overwrites existing content)
+- `a` – Append
+- `x` – Create a new file
+
+`with` automatically closes the file after execution.
+
+## **16. Modules and Libraries**
+
+- **Module:** A Python file containing reusable code.
+- **Library:** A collection of modules and functionality.
+
+Example:
+
+```python
+import math
+
+print(math.sqrt(25))
+```
+
+Common libraries:
+
+- `math` – Mathematical operations.
+- `random` – Random number generation.
+- `datetime` – Date and time operations.
+- `os` – Operating system operations.
+- `pandas` – Data analysis.
+- `numpy` – Numerical computations.
+
+## **17. Important Python Concepts**
+
+- **Mutable:** Objects whose values can be changed (list, dictionary, set).
+- **Immutable:** Objects whose values cannot be changed (int, float, string, tuple).
+- **Indexing:** Accessing an element using its position.
+- **Slicing:** Extracting a portion of a sequence.
+- **Indentation:** Spaces used to define code blocks.
+- `None`**:** Represents the absence of a value.
+- `len()`**:** Returns the number of elements.
+- `range()`**:** Generates a sequence of numbers.
+- `input()`**:** Takes user input.
+- `print()`**:** Displays output.
+
+## **Quick Revision – Most Important Topics**
+
+For data analysis and the Sales Performance Dashboard project, focus particularly on:
+
+1. Variables and data types
+2. Type casting
+3. Lists and dictionaries
+4. Loops and conditional statements
+5. Functions
+6. List comprehension
+7. Exception handling
+8. File handling
+9. Modules and libraries
+10. Basic NumPy and Pandas
+
+**Tip:** Don't try to memorize everything. Understand the concepts and practice small examples. These fundamentals will make learning NumPy, Pandas, and data cleaning much easier.

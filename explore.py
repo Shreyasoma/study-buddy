@@ -1,6 +1,6 @@
 from rag import load_text, chunk_text
 
-PATH = "sample_docs/full_syllabus_notes.pdf"
+PATH = "sample_docs/notes.pdf"
 
 text = load_text(PATH)
 print("Total words:", len(text.split()))

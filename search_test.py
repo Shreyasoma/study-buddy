@@ -1,7 +1,7 @@
 import os
 from rag import load_text, chunk_text, build_index, retrieve, save_index, load_index
 
-PATH = "sample_docs/full_syllabus_notes.pdf"
+PATH = "sample_docs/notes.pdf"
 
 if os.path.exists("index_cache_vectors.npy"):
     index = load_index()
